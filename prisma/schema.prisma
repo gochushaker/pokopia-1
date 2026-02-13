@@ -1,0 +1,201 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+  DELETED
+}
+
+enum GuideDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  REJECTED
+}
+
+model User {
+  id             String      @id @default(cuid())
+  email          String      @unique
+  username       String      @unique
+  passwordHash   String
+  role           UserRole    @default(USER)
+  bio            String?
+  avatarUrl      String?
+  isBanned       Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  posts          Post[]
+  guides         Guide[]
+  comments       Comment[]
+  likes          Like[]
+  bookmarks      Bookmark[]
+  reports        Report[]    @relation("ReporterReports")
+  handledReports Report[]    @relation("HandlerReports")
+}
+
+model Post {
+  id            String        @id @default(cuid())
+  authorId      String
+  title         String
+  slug          String        @unique
+  content       String
+  status        ContentStatus @default(PUBLISHED)
+  viewCount     Int           @default(0)
+  likeCount     Int           @default(0)
+  commentCount  Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  author        User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments      Comment[]
+  likes         Like[]
+  bookmarks     Bookmark[]
+  tags          PostTag[]
+  reports       Report[]
+
+  @@index([authorId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Guide {
+  id             String          @id @default(cuid())
+  authorId       String
+  title          String
+  slug           String          @unique
+  summary        String
+  content        String
+  difficulty     GuideDifficulty @default(BEGINNER)
+  status         ContentStatus   @default(PUBLISHED)
+  viewCount      Int             @default(0)
+  likeCount      Int             @default(0)
+  commentCount   Int             @default(0)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  author         User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments       Comment[]
+  likes          Like[]
+  bookmarks      Bookmark[]
+  tags           GuideTag[]
+  reports        Report[]
+
+  @@index([authorId, createdAt])
+  @@index([status, createdAt])
+}
+
+model Comment {
+  id           String      @id @default(cuid())
+  authorId     String
+  postId       String?
+  guideId      String?
+  parentId     String?
+  content      String
+  status       ContentStatus @default(PUBLISHED)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  author       User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  post         Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  guide        Guide?      @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  parent       Comment?    @relation("CommentToComment", fields: [parentId], references: [id], onDelete: Cascade)
+  replies      Comment[]   @relation("CommentToComment")
+}
+
+model Tag {
+  id          String      @id @default(cuid())
+  name        String      @unique
+  createdAt   DateTime    @default(now())
+
+  posts       PostTag[]
+  guides      GuideTag[]
+}
+
+model PostTag {
+  postId      String
+  tagId       String
+
+  post        Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag         Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+model GuideTag {
+  guideId     String
+  tagId       String
+
+  guide       Guide       @relation(fields: [guideId], references: [id], onDelete: Cascade)
+  tag         Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([guideId, tagId])
+}
+
+model Like {
+  id          String      @id @default(cuid())
+  userId      String
+  postId      String?
+  guideId     String?
+  createdAt   DateTime    @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post        Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  guide       Guide?      @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, guideId])
+}
+
+model Bookmark {
+  id          String      @id @default(cuid())
+  userId      String
+  postId      String?
+  guideId     String?
+  createdAt   DateTime    @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post        Post?       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  guide       Guide?      @relation(fields: [guideId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@unique([userId, guideId])
+}
+
+model Report {
+  id            String       @id @default(cuid())
+  reporterId    String
+  handlerId     String?
+  postId        String?
+  guideId       String?
+  commentId     String?
+  reason        String
+  detail        String?
+  status        ReportStatus @default(OPEN)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  reporter      User         @relation("ReporterReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  handler       User?        @relation("HandlerReports", fields: [handlerId], references: [id], onDelete: SetNull)
+  post          Post?        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  guide         Guide?       @relation(fields: [guideId], references: [id], onDelete: Cascade)
+}
