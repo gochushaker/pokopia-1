@@ -62,6 +62,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/privacy">개인정보처리방침</Link>
             <Link href="/terms">이용약관</Link>
             <Link href="/disclaimer">면책조항</Link>
+            <Link href="/ad-policy">광고정책</Link>
           </div>
         </footer>
       </body>

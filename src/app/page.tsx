@@ -15,6 +15,12 @@ export default function HomePage() {
       </section>
 
       <section className="card">
+        <h2>포코피아 운영 원칙</h2>
+        <p>포코피아는 사용자에게 실질적으로 도움이 되는 공략과 커뮤니티 정보를 우선 제공합니다.</p>
+        <p>정책 문서와 운영 연락처를 공개하고, 신고 접수 시 검토 후 조치 결과를 반영합니다.</p>
+      </section>
+
+      <section className="card">
         <h2>주간 인기 공략</h2>
         <div className="grid">
           {guides.map((g) => (
